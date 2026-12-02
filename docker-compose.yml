@@ -1,0 +1,96 @@
+version: '3.8'
+
+services:
+  # Caddy Reverse Proxy
+  caddy:
+    image: caddy:latest
+    container_name: caddy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data/caddy
+    restart: unless-stopped
+    networks:
+      - frontnet
+    depends_on:
+      - frontend
+      - backend
+
+  # Frontend (React)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    ports:
+      - "3000:80"
+    environment:
+      - VITE_API_URL=http://localhost:8080/api/v1
+    restart: unless-stopped
+    networks:
+      - frontnet
+      - backnet
+
+  # Backend (Go API)
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: backend
+    ports:
+      - "8080:8080"
+    environment:
+      - DATABASE_URL=mysql://app_user:app_pass@db:3306/home_systems?parseTime=true
+      - GO_ENV=production
+      - JWT_SECRET=change-this-in-production
+    volumes:
+      - ./backend:/app
+    restart: unless-stopped
+    networks:
+      - backnet
+    depends_on:
+      - db
+
+  # MariaDB Database
+  db:
+    image: mariadb:latest
+    container_name: mariadb
+    environment:
+      - MARIADB_ROOT_PASSWORD=root_password
+      - MARIADB_DATABASE=home_systems
+      - MARIADB_USER=app_user
+      - MARIADB_USER_PASSWORD=app_pass
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./infrastructure/sql:/docker-entrypoint-initdb.d
+    restart: unless-stopped
+    networks:
+      - backnet
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p$${MARIADB_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Docker socket for agent workers (disabled by security policy)
+  # agent-socket:
+  #   image: docker:latest
+  #   container_name: docker-socket
+  #   volumes:
+  #     - /var/run/docker.sock:/var/run/docker.sock
+  #   networks:
+  #     - backnet
+  #   restart: unless-stopped
+
+volumes:
+  caddy_data:
+  db_data:
+
+networks:
+  frontnet:
+    driver: bridge
+  backnet:
+    driver: bridge
+    internal: true

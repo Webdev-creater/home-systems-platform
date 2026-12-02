@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+/ipython__*
+/__pycache__/
+/*.egg-info/
+/target/
+/*.png
+*.pem
+*.key
+*.env
+!.env.example
+
+# Binary files
+EXE
+DLL
+SO
+DYLIB
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+.dockerinit

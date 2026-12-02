@@ -1,0 +1,11 @@
+home-systems-platform.local {
+  # Frontend
+  reverse_proxy localhost:5173
+
+  # Backend API
+  reverse_proxy localhost:8080/api/v1 *
+
+  # Health endpoints
+  encode gzip
+  log /var/log/caddy/access.log
+}
